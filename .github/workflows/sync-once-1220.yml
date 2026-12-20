@@ -35,3 +35,4 @@ jobs:
           git rm .github/workflows/sync-once-1220.yml
           git commit -m "chore: remove one-time sync workflow"
           git push
+# trigger: sync-once-1220 run
