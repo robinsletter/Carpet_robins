@@ -1,0 +1,37 @@
+name: sync-once-1220
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: sync-once-1220
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'sync-once-1220')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch files from relay
+        run: |
+          curl -fsSL "https://aka.doubaocdn.com/s/cxVmN32h2D" -o /tmp/data_lite.json
+          curl -fsSL "https://aka.doubaocdn.com/s/hQLJjitClq" -o /tmp/index.html
+          ls -l /tmp/data_lite.json /tmp/index.html
+          python3 -c "import json;d=json.load(open('/tmp/data_lite.json'));m=d['_meta'];print(m['data_version'],m['updated'],m['total_mods'],m['total_rules']);assert m['data_version']=='v7183df65f'"
+          cp /tmp/data_lite.json data_lite.json
+          cp /tmp/index.html index.html
+      - name: Commit data
+        run: |
+          git config user.name "sync-bot"
+          git config user.email "sync-bot@users.noreply.github.com"
+          git add data_lite.json index.html
+          git diff --cached --stat
+          git commit -m "chore(data): weekly carpet sync 2026-12-20 (180 mods / 3723 rules)" || echo "no changes"
+          git push
+      - name: Remove workflow
+        run: |
+          git rm .github/workflows/sync-once-1220.yml
+          git commit -m "chore: remove one-time sync workflow"
+          git push
